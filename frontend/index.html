@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AUTOSENSE AI · Intelligent Vehicle Health &amp; Predictive Maintenance</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="vendor/chart.umd.min.js" defer></script>
+  <script src="vendor/lucide.min.js" defer></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-glyph" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FF8A4C" />
+                <stop offset="55%" stop-color="#F472B6" />
+                <stop offset="100%" stop-color="#6C63FF" />
+              </linearGradient>
+            </defs>
+            <rect x="3" y="3" width="30" height="30" rx="9" stroke="url(#brandGrad)" stroke-width="2" fill="rgba(255,138,76,0.10)" />
+            <circle cx="18" cy="18" r="6" stroke="#2CE59B" stroke-width="2" />
+            <circle cx="18" cy="18" r="2.5" fill="#FF8A4C" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">AUTOSENSE <span class="brand-accent">AI</span></span>
+          <span class="brand-sub">Vehicle Care Companion</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-view="overview" type="button">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="live" type="button">
+          <i data-lucide="activity"></i>
+          <span>Live Monitoring</span>
+        </button>
+        <button class="nav-item" data-view="diagnostics" type="button">
+          <i data-lucide="cpu"></i>
+          <span>Vehicle Diagnostics</span>
+        </button>
+        <button class="nav-item" data-view="maintenance" type="button">
+          <i data-lucide="wrench"></i>
+          <span>Predictive Maintenance</span>
+        </button>
+        <button class="nav-item" data-view="analytics" type="button">
+          <i data-lucide="bar-chart-3"></i>
+          <span>Analytics</span>
+        </button>
+        <button class="nav-item" data-view="history" type="button">
+          <i data-lucide="history"></i>
+          <span>Diagnostic History</span>
+        </button>
+        <button class="nav-item" data-view="settings" type="button">
+          <i data-lucide="settings"></i>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="demo-callout">
+          <div class="demo-callout-header">
+            <span class="pulse-dot"></span>
+            <span>DEMO MODE · HIL / REPLAY</span>
+          </div>
+          <p>
+            No physical OBD-II hardware connected. Telemetry runs via HIL fault
+            simulation or drive-log CSV replay on a synthetic ML model.
+          </p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT SHELL -->
+    <div class="main-area">
+      <!-- TOP NAVIGATION -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobileMenuBtn" class="icon-btn mobile-only" type="button" aria-label="Toggle navigation menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="vehicle-chip">
+            <i data-lucide="car"></i>
+            <div>
+              <span class="meta-label">VEHICLE ID (SIMULATED)</span>
+              <span id="vehicleIdDisplay" class="meta-value mono">DEMO-AS-2026-01</span>
+            </div>
+          </div>
+          <div class="demo-pill" title="Telemetry uses HIL fault simulation or drive-log CSV replay (no physical OBD-II dongle)">
+            <i data-lucide="radio"></i>
+            <span>DEMO MODE · HIL / REPLAY</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button id="themeToggleBtn" class="btn btn-outline btn-sm theme-btn" type="button" title="Switch between Aurora Dark and Daylight Studio themes">
+            <i data-lucide="sun-moon"></i>
+            <span id="themeToggleLabel">Daylight</span>
+          </button>
+          <div id="connectionStatus" class="status-pill status-connecting">
+            <span class="status-dot"></span>
+            <span id="connectionLabel">CONNECTING...</span>
+          </div>
+          <div class="clock-chip">
+            <i data-lucide="clock"></i>
+            <span id="liveClock" class="mono">--:--:--</span>
+          </div>
+          <div class="profile-chip" title="Driver companion profile">
+            <div class="avatar">
+              <i data-lucide="user"></i>
+            </div>
+            <div class="profile-info">
+              <span id="driverGreeting" class="profile-name">Welcome, Driver</span>
+              <span class="profile-role">Alex Rivera · Daily Care</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- HIL SIMULATION & DRIVE-LOG REPLAY BAR -->
+      <section class="sim-bar" aria-label="HIL simulation and drive-log replay controls">
+        <div class="sim-bar-left">
+          <span class="sim-bar-title">
+            <i data-lucide="sliders"></i>
+            HIL Fault Sim
+          </span>
+          <div class="scenario-group" role="group" aria-label="Select vehicle simulation scenario">
+            <button id="btnScenarioNormal" class="scenario-btn active" data-scenario="NORMAL" type="button">
+              <span class="dot dot-normal"></span>
+              NORMAL VEHICLE
+            </button>
+            <button id="btnScenarioWarning" class="scenario-btn" data-scenario="WARNING" type="button">
+              <span class="dot dot-warning"></span>
+              WARNING CONDITION
+            </button>
+            <button id="btnScenarioCritical" class="scenario-btn" data-scenario="CRITICAL" type="button">
+              <span class="dot dot-critical"></span>
+              CRITICAL CONDITION
+            </button>
+          </div>
+        </div>
+
+        <div class="sim-bar-replay">
+          <span class="sim-bar-title">
+            <i data-lucide="play"></i>
+            Drive Replay
+          </span>
+          <select id="replaySelect" class="select-input select-sm" aria-label="Select built-in drive log">
+            <option value="city_highway_trip.csv">City-to-Highway Cruise (30f)</option>
+            <option value="cooling_degradation_trip.csv">Progressive Cooling Fault (30f)</option>
+          </select>
+          <button id="btnStartReplay" class="btn btn-outline btn-sm" type="button">
+            Play Trip
+          </button>
+          <button id="btnUploadCsv" class="btn btn-outline btn-sm" type="button">
+            Upload CSV
+          </button>
+          <input id="csvUploadInput" type="file" accept=".csv,text/csv" class="hidden" aria-label="Upload CSV drive log" />
+        </div>
+
+        <div class="sim-bar-right">
+          <span id="activeSourceBadge" class="source-badge">SOURCE: HIL SIMULATION</span>
+          <button id="toggleStreamBtn" class="btn btn-secondary btn-sm" type="button">
+            <i data-lucide="pause"></i>
+            <span id="toggleStreamLabel">Pause Live (2.5s)</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TOAST / ERROR BANNER -->
+      <div id="alertBanner" class="alert-banner hidden" role="status">
+        <i data-lucide="info"></i>
+        <span id="alertBannerText"></span>
+        <button id="closeAlertBanner" class="icon-btn-sm" type="button" aria-label="Dismiss notification">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <!-- VIEWPORT VIEWS -->
+      <main class="workspace">
+        <!-- ==================== VIEW 1: OVERVIEW ==================== -->
+        <section id="view-overview" class="view-section active" aria-labelledby="heading-overview">
+          <div class="section-header">
+            <div>
+              <h1 id="heading-overview">How Your Vehicle Feels Today</h1>
+              <p class="section-subtitle">
+                Friendly real-time vitals, early warning care tips, and plain-English diagnostics
+              </p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-outline btn-sm" data-goto="diagnostics" type="button">
+                <i data-lucide="cpu"></i>
+                Check Custom Readings
+              </button>
+              <button class="btn btn-primary btn-sm" id="btnLogSnapshot" type="button">
+                <i data-lucide="check-circle-2"></i>
+                Save Snapshot
+              </button>
+            </div>
+          </div>
+
+          <!-- Top Cockpit Grid: Health Score + Vehicle HUD + AI Diagnostics -->
+          <div class="overview-hero-grid">
+            <!-- Health Score Card -->
+            <article class="card health-score-card">
+              <div class="card-header">
+                <span class="card-title">VEHICLE WELLNESS</span>
+                <span id="overviewConditionBadge" class="condition-badge badge-normal">NORMAL</span>
+              </div>
+              <div class="gauge-wrap">
+                <svg class="health-gauge" viewBox="0 0 180 180" aria-label="Vehicle Health Score Gauge">
+                  <defs>
+                    <linearGradient id="gaugeGradNormal" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#2CE59B" />
+                      <stop offset="100%" stop-color="#38BDF8" />
+                    </linearGradient>
+                    <linearGradient id="gaugeGradWarning" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#FFB347" />
+                      <stop offset="100%" stop-color="#FF7849" />
+                    </linearGradient>
+                    <linearGradient id="gaugeGradCritical" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#FF5468" />
+                      <stop offset="100%" stop-color="#F43F5E" />
+                    </linearGradient>
+                  </defs>
+                  <circle class="gauge-track" cx="90" cy="90" r="74" />
+                  <circle id="healthGaugeArc" class="gauge-progress" cx="90" cy="90" r="74" />
+                </svg>
+                <div class="gauge-center">
+                  <span id="healthScoreValue" class="gauge-number mono">--</span>
+                  <span class="gauge-unit">/ 100</span>
+                  <span id="healthGradeLabel" class="gauge-grade">Evaluating</span>
+                </div>
+              </div>
+              <p id="humanMoodLine" class="human-mood-line">Checking how your engine and systems feel...</p>
+              <div class="health-meta">
+                <div class="meta-row">
+                  <span>AI Confidence</span>
+                  <strong id="overviewConfidence" class="mono">--%</strong>
+                </div>
+                <div class="meta-row">
+                  <span>Active Mode</span>
+                  <strong id="overviewScenarioLabel" class="mono">NORMAL</strong>
+                </div>
+                <p id="healthScoreExplanation" class="score-explanation">
+                  Awaiting telemetry evaluation...
+                </p>
+              </div>
+            </article>
+
+            <!-- Vehicle HUD Visualization -->
+            <article class="card vehicle-hud-card">
+              <div class="card-header">
+                <span class="card-title">INTERACTIVE VEHICLE VITALS MAP</span>
+                <span class="hud-tag mono">4 LIVE ZONES</span>
+              </div>
+              <div class="hud-canvas">
+                <!-- Sculpted Modern Fastback Coupe Top-Down Illustration -->
+                <svg class="vehicle-svg" viewBox="0 0 560 270" fill="none" aria-label="Vehicle Diagnostic Visualization">
+                  <defs>
+                    <linearGradient id="carBodyFill" x1="80" y1="60" x2="480" y2="210" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#6C63FF" stop-opacity="0.22" />
+                      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.18" />
+                      <stop offset="100%" stop-color="#FF8A4C" stop-opacity="0.22" />
+                    </linearGradient>
+                    <linearGradient id="carStroke" x1="80" y1="135" x2="495" y2="135" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#FF8A4C" />
+                      <stop offset="50%" stop-color="#7B7CFF" />
+                      <stop offset="100%" stop-color="#2CE59B" />
+                    </linearGradient>
+                    <linearGradient id="glassGrad" x1="175" y1="75" x2="405" y2="195" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22" />
+                      <stop offset="100%" stop-color="#6C63FF" stop-opacity="0.08" />
+                    </linearGradient>
+                    <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+                      <feGaussianBlur stdDeviation="4" result="blur" />
+                      <feMerge>
+                        <feMergeNode in="blur" />
+                        <feMergeNode in="SourceGraphic" />
+                      </feMerge>
+                    </filter>
+                  </defs>
+
+                  <!-- Soft Road Flow Guides -->
+                  <line x1="20" y1="135" x2="540" y2="135" stroke="rgba(123,124,255,0.16)" stroke-dasharray="6 6" />
+                  <ellipse cx="285" cy="135" rx="220" ry="92" stroke="rgba(255,138,76,0.08)" stroke-width="1" />
+
+                  <!-- Sculpted Wheels with Alloy Tire Shadows -->
+                  <rect x="132" y="42" width="68" height="22" rx="7" fill="#14182B" stroke="#475569" stroke-width="2" />
+                  <rect x="132" y="206" width="68" height="22" rx="7" fill="#14182B" stroke="#475569" stroke-width="2" />
+                  <rect x="358" y="42" width="68" height="22" rx="7" fill="#14182B" stroke="#475569" stroke-width="2" />
+                  <rect x="358" y="206" width="68" height="22" rx="7" fill="#14182B" stroke="#475569" stroke-width="2" />
+
+                  <!-- Side Mirrors -->
+                  <path d="M192,55 C195,43 206,43 210,56 Z" fill="#1E2440" stroke="url(#carStroke)" stroke-width="1.4" />
+                  <path d="M192,215 C195,227 206,227 210,214 Z" fill="#1E2440" stroke="url(#carStroke)" stroke-width="1.4" />
+
+                  <!-- Outer Aerodynamic Coupe Body -->
+                  <path d="M74,114 C76,74 106,57 154,56 L396,55 C446,56 482,76 490,112 L492,135 L490,158 C482,194 446,214 396,215 L154,214 C106,213 76,196 74,156 Z"
+                        fill="url(#carBodyFill)" stroke="url(#carStroke)" stroke-width="2.4" filter="url(#softGlow)" />
+
+                  <!-- Sculpted Hood & Fender Lines -->
+                  <path d="M96,82 C126,74 158,76 184,84" stroke="rgba(255,138,76,0.45)" stroke-width="1.4" stroke-linecap="round" />
+                  <path d="M96,188 C126,196 158,194 184,186" stroke="rgba(255,138,76,0.45)" stroke-width="1.4" stroke-linecap="round" />
+
+                  <!-- Warm LED Headlight & Tail Light Signatures -->
+                  <path d="M79,90 C75,102 75,112 78,120" stroke="#FFE4B5" stroke-width="3" stroke-linecap="round" filter="url(#softGlow)" />
+                  <path d="M79,180 C75,168 75,158 78,150" stroke="#FFE4B5" stroke-width="3" stroke-linecap="round" filter="url(#softGlow)" />
+                  <path d="M486,88 C491,106 491,164 486,182" stroke="#FF5468" stroke-width="2.6" stroke-linecap="round" filter="url(#softGlow)" />
+
+                  <!-- Panoramic Glass Cabin -->
+                  <path d="M192,76 L354,76 C382,78 408,98 412,120 L412,150 C408,172 382,192 354,194 L192,194 C172,190 160,170 158,148 L158,122 C160,100 172,80 192,76 Z"
+                        fill="url(#glassGrad)" stroke="rgba(148,163,184,0.38)" stroke-width="1.5" />
+                  <path d="M214,88 L338,88 C354,90 366,105 368,124 L368,146 C366,165 354,180 338,182 L214,182 Z"
+                        fill="rgba(12,14,26,0.52)" stroke="rgba(123,124,255,0.28)" stroke-width="1.2" />
+
+                  <!-- Powertrain, Battery & Fluid Cores -->
+                  <rect x="106" y="106" width="52" height="58" rx="10" fill="rgba(255,120,73,0.12)" stroke="rgba(255,138,76,0.5)" stroke-width="1.5" />
+                  <rect x="236" y="106" width="88" height="58" rx="10" fill="rgba(44,229,155,0.10)" stroke="rgba(44,229,155,0.42)" stroke-width="1.4" />
+                  <line x1="158" y1="135" x2="236" y2="135" stroke="rgba(56,189,248,0.45)" stroke-width="2" />
+                  <line x1="324" y1="135" x2="404" y2="135" stroke="rgba(123,124,255,0.45)" stroke-width="2" />
+
+                  <!-- Callout Connectors -->
+                  <polyline points="132,106 132,34 65,34" stroke="rgba(241,245,249,0.28)" stroke-width="1.2" />
+                  <polyline points="106,135 55,135 55,232 95,232" stroke="rgba(241,245,249,0.28)" stroke-width="1.2" />
+                  <polyline points="280,106 280,34 445,34" stroke="rgba(241,245,249,0.28)" stroke-width="1.2" />
+                  <polyline points="132,164 132,236 445,236" stroke="rgba(241,245,249,0.28)" stroke-width="1.2" />
+
+                  <!-- Dynamic Beacon Dots -->
+                  <circle id="beaconEngine" cx="132" cy="126" r="7" fill="#2CE59B" />
+                  <circle id="beaconCooling" cx="112" cy="135" r="6" fill="#2CE59B" />
+                  <circle id="beaconBattery" cx="280" cy="135" r="7" fill="#2CE59B" />
+                  <circle id="beaconOil" cx="142" cy="150" r="6" fill="#2CE59B" />
+                </svg>
+
+                <!-- Positioned Interactive Subsystem Badges -->
+                <div class="hud-node node-engine" id="hudNodeEngine">
+                  <span class="node-dot"></span>
+                  <div>
+                    <span class="node-name">ENGINE</span>
+                    <span class="node-val mono" id="hudEngineText">NORMAL</span>
+                  </div>
+                </div>
+                <div class="hud-node node-cooling" id="hudNodeCooling">
+                  <span class="node-dot"></span>
+                  <div>
+                    <span class="node-name">COOLING SYSTEM</span>
+                    <span class="node-val mono" id="hudCoolingText">NORMAL</span>
+                  </div>
+                </div>
+                <div class="hud-node node-battery" id="hudNodeBattery">
+                  <span class="node-dot"></span>
+                  <div>
+                    <span class="node-name">BATTERY</span>
+                    <span class="node-val mono" id="hudBatteryText">NORMAL</span>
+                  </div>
+                </div>
+                <div class="hud-node node-oil" id="hudNodeOil">
+                  <span class="node-dot"></span>
+                  <div>
+                    <span class="node-name">OIL SYSTEM</span>
+                    <span class="node-val mono" id="hudOilText">NORMAL</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- AI Diagnostics Summary Card -->
+            <article class="card ai-diag-card">
+              <div class="card-header">
+                <span class="card-title">SMART CARE INSIGHTS</span>
+                <span class="model-tag">RandomForest · Synthetic</span>
+              </div>
+              <div class="prob-bars">
+                <div class="prob-item">
+                  <div class="prob-label">
+                    <span>NORMAL</span>
+                    <span id="probNormalVal" class="mono">0%</span>
+                  </div>
+                  <div class="prob-track"><div id="probNormalBar" class="prob-fill fill-normal"></div></div>
+                </div>
+                <div class="prob-item">
+                  <div class="prob-label">
+                    <span>WARNING</span>
+                    <span id="probWarningVal" class="mono">0%</span>
+                  </div>
+                  <div class="prob-track"><div id="probWarningBar" class="prob-fill fill-warning"></div></div>
+                </div>
+                <div class="prob-item">
+                  <div class="prob-label">
+                    <span>CRITICAL</span>
+                    <span id="probCriticalVal" class="mono">0%</span>
+                  </div>
+                  <div class="prob-track"><div id="probCriticalBar" class="prob-fill fill-critical"></div></div>
+                </div>
+              </div>
+
+              <div class="diag-block">
+                <h3>Abnormal Sensor Readings</h3>
+                <ul id="overviewAbnormalList" class="diag-list"></ul>
+              </div>
+
+              <div class="diag-block">
+                <h3>Possible Causes</h3>
+                <ul id="overviewCausesList" class="diag-list"></ul>
+              </div>
+
+              <div class="diag-block">
+                <h3>Recommended Preventive Actions</h3>
+                <ul id="overviewActionsList" class="diag-list"></ul>
+              </div>
+            </article>
+          </div>
+
+          <!-- 7 Telemetry KPI Cards -->
+          <div class="telemetry-grid">
+            <article class="metric-card" id="card-engine_temp">
+              <div class="metric-top">
+                <span class="metric-label">Engine Temp</span>
+                <i data-lucide="thermometer"></i>
+              </div>
+              <div class="metric-value mono"><span id="val-engine_temp">--</span> <small>°C</small></div>
+              <div class="metric-range">Optimal: 75 – 98 °C</div>
+            </article>
+
+            <article class="metric-card" id="card-battery_voltage">
+              <div class="metric-top">
+                <span class="metric-label">Battery Voltage</span>
+                <i data-lucide="battery-charging"></i>
+              </div>
+              <div class="metric-value mono"><span id="val-battery_voltage">--</span> <small>V</small></div>
+              <div class="metric-range">Optimal: 12.6 – 14.6 V</div>
+            </article>
+
+            <article class="metric-card" id="card-engine_rpm">
+              <div class="metric-top">
+                <span class="metric-label">Engine RPM</span>
+                <i data-lucide="gauge"></i>
+              </div>
+              <div class="metric-value mono"><span id="val-engine_rpm">--</span> <small>RPM</small></div>
+              <div class="metric-range">Optimal: 600 – 4000 RPM</div>
+            </article>
+
+            <article class="metric-card" id="card-engine_vibration">
+              <div class="metric-top">
+                <span class="metric-label">Engine Vibration</span>
+                <i data-lucide="activity"></i>
+              </div>
+              <div class="metric-value mono"><span id="val-engine_vibration">--</span> <small>mm/s</small></div>
+              <div class="metric-range">Optimal: 0.3 – 2.8 mm/s</div>
+            </article>
+
+            <article class="metric-card" id="card-oil_pressure">
+              <div class="metric-top">
+                <span class="metric-label">Oil Pressure</span>
+                <i data-lucide="droplets"></i>
+              </div>
+              <div class="metric-value mono"><span id="val-oil_pressure">--</span> <small>PSI</small></div>
+              <div class="metric-range">Optimal: 28 – 65 PSI</div>
+            </article>
+
+            <article class="metric-card" id="card-coolant_temp">
+              <div class="metric-top">
+                <span class="metric-label">Coolant Temp</span>
+                <i data-lucide="wind"></i>
+              </div>
+              <div class="metric-value mono"><span id="val-coolant_temp">--</span> <small>°C</small></div>
+              <div class="metric-range">Optimal: 72 – 95 °C</div>
+            </article>
+
+            <article class="metric-card" id="card-vehicle_speed">
+              <div class="metric-top">
+                <span class="metric-label">Vehicle Speed</span>
+                <i data-lucide="zap"></i>
+              </div>
+              <div class="metric-value mono"><span id="val-vehicle_speed">--</span> <small>km/h</small></div>
+              <div class="metric-range">Normal: 0 – 120 km/h</div>
+            </article>
+          </div>
+
+          <!-- Live Telemetry Preview Charts -->
+          <div class="charts-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">ENGINE TEMPERATURE (°C)</span>
+                <span id="chartTagTemp" class="mono chart-readout">-- °C</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="overviewChartTemp"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">ENGINE RPM</span>
+                <span id="chartTagRpm" class="mono chart-readout">-- RPM</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="overviewChartRpm"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">BATTERY VOLTAGE (V)</span>
+                <span id="chartTagVolt" class="mono chart-readout">-- V</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="overviewChartVolt"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">ENGINE VIBRATION (mm/s)</span>
+                <span id="chartTagVib" class="mono chart-readout">-- mm/s</span>
+              </div>
+              <div class="chart-box">
+                <canvas id="overviewChartVib"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: LIVE MONITORING ==================== -->
+        <section id="view-live" class="view-section" aria-labelledby="heading-live">
+          <div class="section-header">
+            <div>
+              <h1 id="heading-live">Live Sensor Monitoring</h1>
+              <p class="section-subtitle">
+                Streaming synthetic telemetry buffer updating every <span id="streamIntervalDisplay">2.5s</span> (DEMO MODE)
+              </p>
+            </div>
+            <div class="section-actions">
+              <button id="btnClearCharts" class="btn btn-outline btn-sm" type="button">
+                <i data-lucide="refresh-cw"></i>
+                Reset Chart Buffers
+              </button>
+              <button id="btnPollNow" class="btn btn-primary btn-sm" type="button">
+                <i data-lucide="activity"></i>
+                Sample Telemetry Now
+              </button>
+            </div>
+          </div>
+
+          <div class="live-strip card">
+            <div class="live-strip-item">
+              <span class="meta-label">OIL PRESSURE</span>
+              <strong id="live-oil_pressure" class="mono">-- PSI</strong>
+            </div>
+            <div class="live-strip-item">
+              <span class="meta-label">COOLANT TEMP</span>
+              <strong id="live-coolant_temp" class="mono">-- °C</strong>
+            </div>
+            <div class="live-strip-item">
+              <span class="meta-label">VEHICLE SPEED</span>
+              <strong id="live-vehicle_speed" class="mono">-- km/h</strong>
+            </div>
+            <div class="live-strip-item">
+              <span class="meta-label">HEALTH SCORE</span>
+              <strong id="live-health_score" class="mono">-- / 100</strong>
+            </div>
+            <div class="live-strip-item">
+              <span class="meta-label">ML PREDICTION</span>
+              <strong id="live-condition" class="mono">--</strong>
+            </div>
+          </div>
+
+          <div class="charts-grid charts-grid-lg">
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">ENGINE TEMPERATURE STREAM (°C)</span>
+                <span id="liveTagTemp" class="mono chart-readout">-- °C</span>
+              </div>
+              <div class="chart-box chart-box-lg">
+                <canvas id="liveChartTemp"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">ENGINE RPM STREAM</span>
+                <span id="liveTagRpm" class="mono chart-readout">-- RPM</span>
+              </div>
+              <div class="chart-box chart-box-lg">
+                <canvas id="liveChartRpm"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">BATTERY VOLTAGE STREAM (V)</span>
+                <span id="liveTagVolt" class="mono chart-readout">-- V</span>
+              </div>
+              <div class="chart-box chart-box-lg">
+                <canvas id="liveChartVolt"></canvas>
+              </div>
+            </article>
+
+            <article class="card chart-card">
+              <div class="card-header">
+                <span class="card-title">ENGINE VIBRATION STREAM (mm/s)</span>
+                <span id="liveTagVib" class="mono chart-readout">-- mm/s</span>
+              </div>
+              <div class="chart-box chart-box-lg">
+                <canvas id="liveChartVib"></canvas>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: VEHICLE DIAGNOSTICS ==================== -->
+        <section id="view-diagnostics" class="view-section" aria-labelledby="heading-diagnostics">
+          <div class="section-header">
+            <div>
+              <h1 id="heading-diagnostics">Manual Vehicle Diagnostics</h1>
+              <p class="section-subtitle">
+                Enter custom sensor readings to evaluate with the RandomForest model and log to SQLite history
+              </p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-outline btn-sm preset-fill-btn" data-preset="NORMAL" type="button">Fill Normal Sample</button>
+              <button class="btn btn-outline btn-sm preset-fill-btn" data-preset="WARNING" type="button">Fill Warning Sample</button>
+              <button class="btn btn-outline btn-sm preset-fill-btn" data-preset="CRITICAL" type="button">Fill Critical Sample</button>
+            </div>
+          </div>
+
+          <div class="diagnostics-split">
+            <!-- Manual Input Form -->
+            <article class="card">
+              <div class="card-header">
+                <span class="card-title">SENSOR TELEMETRY INPUT (7 PARAMETERS)</span>
+                <span class="hud-tag">PYDANTIC VALIDATED</span>
+              </div>
+              <form id="manualDiagnosticForm" class="sensor-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label for="input_engine_temp">Engine Temperature (°C)</label>
+                    <input id="input_engine_temp" name="engine_temp" type="number" step="0.1" min="20" max="160" value="90.0" required />
+                    <span class="field-hint">Normal: 75 – 98 °C (Range: 20 – 160)</span>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="input_engine_rpm">Engine RPM</label>
+                    <input id="input_engine_rpm" name="engine_rpm" type="number" step="1" min="0" max="8500" value="2150" required />
+                    <span class="field-hint">Normal: 600 – 4000 RPM (Range: 0 – 8500)</span>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="input_battery_voltage">Battery Voltage (V)</label>
+                    <input id="input_battery_voltage" name="battery_voltage" type="number" step="0.01" min="6" max="18" value="13.9" required />
+                    <span class="field-hint">Normal: 12.6 – 14.6 V (Range: 6 – 18)</span>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="input_engine_vibration">Engine Vibration (mm/s)</label>
+                    <input id="input_engine_vibration" name="engine_vibration" type="number" step="0.01" min="0" max="20" value="1.35" required />
+                    <span class="field-hint">Normal: 0.3 – 2.8 mm/s (Range: 0 – 20)</span>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="input_oil_pressure">Oil Pressure (PSI)</label>
+                    <input id="input_oil_pressure" name="oil_pressure" type="number" step="0.1" min="0" max="120" value="44.0" required />
+                    <span class="field-hint">Normal: 28 – 65 PSI (Range: 0 – 120)</span>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="input_coolant_temp">Coolant Temperature (°C)</label>
+                    <input id="input_coolant_temp" name="coolant_temp" type="number" step="0.1" min="20" max="150" value="85.5" required />
+                    <span class="field-hint">Normal: 72 – 95 °C (Range: 20 – 150)</span>
+                  </div>
+
+                  <div class="form-field">
+                    <label for="input_vehicle_speed">Vehicle Speed (km/h)</label>
+                    <input id="input_vehicle_speed" name="vehicle_speed" type="number" step="0.1" min="0" max="260" value="64.0" required />
+                    <span class="field-hint">Normal: 0 – 120 km/h (Range: 0 – 260)</span>
+                  </div>
+                </div>
+
+                <div id="formValidationError" class="form-error hidden" role="alert"></div>
+
+                <div class="form-actions">
+                  <button id="analyzeVehicleBtn" class="btn btn-primary btn-lg" type="submit">
+                    <i data-lucide="cpu"></i>
+                    ANALYZE VEHICLE
+                  </button>
+                  <span class="form-save-note">Results are saved automatically to Diagnostic History.</span>
+                </div>
+              </form>
+            </article>
+
+            <!-- Diagnostic Result Output -->
+            <article class="card">
+              <div class="card-header">
+                <span class="card-title">DIAGNOSTIC RESULT &amp; SCORE BREAKDOWN</span>
+                <span id="manualResultBadge" class="condition-badge badge-normal">READY</span>
+              </div>
+
+              <div class="manual-result-hero">
+                <div>
+                  <span class="meta-label">PREDICTED CONDITION</span>
+                  <div id="manualConditionText" class="manual-condition-big">Awaiting Input</div>
+                  <div id="manualConfidenceText" class="meta-sub mono">Submit readings to run ML prediction</div>
+                </div>
+                <div class="manual-score-box">
+                  <span class="meta-label">HEALTH SCORE</span>
+                  <div id="manualScoreNumber" class="manual-score-big mono">--</div>
+                  <div id="manualScoreGrade" class="meta-sub">--</div>
+                </div>
+              </div>
+
+              <div class="diag-block">
+                <h3>Health Score Explanation</h3>
+                <p id="manualScoreExplanation" class="muted-text">
+                  Scoring uses documented sensor thresholds combined with ML class probability weighting.
+                </p>
+                <ul id="manualBreakdownList" class="breakdown-list"></ul>
+              </div>
+
+              <div class="diag-block">
+                <h3>Detected Abnormal Parameters</h3>
+                <ul id="manualAbnormalList" class="diag-list"></ul>
+              </div>
+
+              <div class="diag-block">
+                <h3>Possible Causes &amp; Preventive Actions</h3>
+                <ul id="manualCausesList" class="diag-list"></ul>
+                <ul id="manualActionsList" class="diag-list mt-sm"></ul>
+              </div>
+
+              <div class="disclaimer-box">
+                <i data-lucide="alert-triangle"></i>
+                <span id="manualModelDisclaimer">
+                  Demonstration model trained on synthetic data. Not mechanically validated; inspect physically before replacing parts.
+                </span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: PREDICTIVE MAINTENANCE ==================== -->
+        <section id="view-maintenance" class="view-section" aria-labelledby="heading-maintenance">
+          <div class="section-header">
+            <div>
+              <h1 id="heading-maintenance">Predictive Maintenance Advisory</h1>
+              <p class="section-subtitle">
+                Preventive inspection guidance derived from current telemetry and synthetic ML risk classification
+              </p>
+            </div>
+          </div>
+
+          <div class="disclaimer-banner">
+            <i data-lucide="info"></i>
+            <div>
+              <strong>Preventive Inspection Notice:</strong> AUTOSENSE AI provides early-warning inspection suggestions
+              using a synthetic demonstration model. Do not replace vehicle components solely on the basis of synthetic predictions;
+              always verify sensor readings physically.
+            </div>
+          </div>
+
+          <div id="maintenanceSubsystemGrid" class="maintenance-grid">
+            <!-- Dynamically populated by script.js -->
+          </div>
+
+          <article class="card mt-md">
+            <div class="card-header">
+              <span class="card-title">PRIORITIZED PREVENTIVE ACTION PLAN</span>
+              <span id="maintConditionBadge" class="condition-badge badge-normal">NORMAL</span>
+            </div>
+            <ul id="maintActionsDetailed" class="action-plan-list"></ul>
+          </article>
+        </section>
+
+        <!-- ==================== VIEW 5: ANALYTICS ==================== -->
+        <section id="view-analytics" class="view-section" aria-labelledby="heading-analytics">
+          <div class="section-header">
+            <div>
+              <h1 id="heading-analytics">Diagnostic Analytics &amp; ML Model Metrics</h1>
+              <p class="section-subtitle">
+                Persisted SQLite check distribution and honest held-out synthetic test evaluation metrics
+              </p>
+            </div>
+            <div class="section-actions">
+              <button id="btnRefreshAnalytics" class="btn btn-outline btn-sm" type="button">
+                <i data-lucide="refresh-cw"></i>
+                Refresh Metrics
+              </button>
+            </div>
+          </div>
+
+          <!-- Persisted Diagnostic Stats -->
+          <div class="stats-kpi-grid">
+            <article class="card kpi-card">
+              <span class="meta-label">TOTAL DIAGNOSTIC CHECKS</span>
+              <div id="statTotalChecks" class="kpi-number mono">0</div>
+              <span class="meta-sub">Saved in SQLite</span>
+            </article>
+            <article class="card kpi-card">
+              <span class="meta-label">NORMAL READINGS</span>
+              <div id="statNormalCount" class="kpi-number mono text-normal">0</div>
+              <span class="meta-sub">Within operating range</span>
+            </article>
+            <article class="card kpi-card">
+              <span class="meta-label">WARNING READINGS</span>
+              <div id="statWarningCount" class="kpi-number mono text-warning">0</div>
+              <span class="meta-sub">Preventive attention</span>
+            </article>
+            <article class="card kpi-card">
+              <span class="meta-label">CRITICAL READINGS</span>
+              <div id="statCriticalCount" class="kpi-number mono text-critical">0</div>
+              <span class="meta-sub">Immediate inspection</span>
+            </article>
+            <article class="card kpi-card">
+              <span class="meta-label">AVG HEALTH SCORE</span>
+              <div id="statAvgScore" class="kpi-number mono text-cyan">--</div>
+              <span class="meta-sub">Across saved reports</span>
+            </article>
+          </div>
+
+          <div class="analytics-grid">
+            <!-- Condition Breakdown Chart -->
+            <article class="card">
+              <div class="card-header">
+                <span class="card-title">DIAGNOSTIC OUTCOME DISTRIBUTION</span>
+                <span class="hud-tag">SQLITE PERSISTED</span>
+              </div>
+              <div class="chart-box chart-box-md">
+                <canvas id="analyticsDistributionChart"></canvas>
+              </div>
+            </article>
+
+            <!-- Feature Importance Chart -->
+            <article class="card">
+              <div class="card-header">
+                <span class="card-title">RANDOM FOREST FEATURE IMPORTANCES</span>
+                <span class="hud-tag">SYNTHETIC TRAINING</span>
+              </div>
+              <div class="chart-box chart-box-md">
+                <canvas id="analyticsImportanceChart"></canvas>
+              </div>
+            </article>
+          </div>
+
+          <!-- ML Evaluation Metrics Table -->
+          <article class="card mt-md">
+            <div class="card-header">
+              <span class="card-title">MODEL EVALUATION METRICS (SYNTHETIC HELD-OUT TEST SPLIT)</span>
+              <span id="modelSamplesTag" class="hud-tag mono">-- SAMPLES</span>
+            </div>
+
+            <div class="ml-metrics-summary">
+              <div class="ml-metric-box">
+                <span class="meta-label">ACCURACY</span>
+                <strong id="metricAccuracy" class="mono">--%</strong>
+              </div>
+              <div class="ml-metric-box">
+                <span class="meta-label">PRECISION (WEIGHTED)</span>
+                <strong id="metricPrecision" class="mono">--%</strong>
+              </div>
+              <div class="ml-metric-box">
+                <span class="meta-label">RECALL (WEIGHTED)</span>
+                <strong id="metricRecall" class="mono">--%</strong>
+              </div>
+              <div class="ml-metric-box">
+                <span class="meta-label">F1-SCORE (WEIGHTED)</span>
+                <strong id="metricF1" class="mono">--%</strong>
+              </div>
+            </div>
+
+            <div class="metrics-tables-split">
+              <div class="table-wrap">
+                <h3>Per-Class Performance</h3>
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Class</th>
+                      <th>Precision</th>
+                      <th>Recall</th>
+                      <th>F1-Score</th>
+                      <th>Support</th>
+                    </tr>
+                  </thead>
+                  <tbody id="perClassTableBody"></tbody>
+                </table>
+              </div>
+
+              <div class="table-wrap">
+                <h3>Confusion Matrix (Test Set)</h3>
+                <table class="data-table matrix-table">
+                  <thead>
+                    <tr>
+                      <th>Actual \ Pred</th>
+                      <th>NORMAL</th>
+                      <th>WARNING</th>
+                      <th>CRITICAL</th>
+                    </tr>
+                  </thead>
+                  <tbody id="confusionMatrixBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="disclaimer-box mt-md">
+              <i data-lucide="alert-triangle"></i>
+              <span id="analyticsModelDisclaimer">
+                Loading synthetic model evaluation details...
+              </span>
+            </div>
+          </article>
+        </section>
+
+        <!-- ==================== VIEW 6: DIAGNOSTIC HISTORY ==================== -->
+        <section id="view-history" class="view-section" aria-labelledby="heading-history">
+          <div class="section-header">
+            <div>
+              <h1 id="heading-history">Diagnostic History</h1>
+              <p class="section-subtitle">
+                Saved manual diagnostics and scenario reports stored persistently in SQLite
+              </p>
+            </div>
+            <div class="section-actions">
+              <select id="historyFilterSelect" class="select-input" aria-label="Filter diagnostic history by condition">
+                <option value="">All Conditions</option>
+                <option value="NORMAL">NORMAL</option>
+                <option value="WARNING">WARNING</option>
+                <option value="CRITICAL">CRITICAL</option>
+              </select>
+              <button id="btnRefreshHistory" class="btn btn-outline btn-sm" type="button">
+                <i data-lucide="refresh-cw"></i>
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          <article class="card">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date &amp; Time</th>
+                    <th>Source / Scenario</th>
+                    <th>Health Score</th>
+                    <th>Diagnostic Status</th>
+                    <th>Abnormal Parameters</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr>
+                    <td colspan="7" class="empty-cell">Loading diagnostic history...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ==================== VIEW 7: SETTINGS ==================== -->
+        <section id="view-settings" class="view-section" aria-labelledby="heading-settings">
+          <div class="section-header">
+            <div>
+              <h1 id="heading-settings">System Settings &amp; Documentation</h1>
+              <p class="section-subtitle">
+                Configure live simulation telemetry cadence, inspect backend status, or manage stored demo logs
+              </p>
+            </div>
+          </div>
+
+          <div class="settings-grid">
+            <article class="card">
+              <div class="card-header">
+                <span class="card-title">TELEMETRY STREAM CONFIGURATION</span>
+              </div>
+              <div class="setting-row">
+                <div>
+                  <strong>Live Polling Interval</strong>
+                  <p class="muted-text">Frequency for simulated sensor chart updates.</p>
+                </div>
+                <select id="pollingIntervalSelect" class="select-input" aria-label="Live polling interval">
+                  <option value="2000">2.0 seconds</option>
+                  <option value="2500" selected>2.5 seconds (Default)</option>
+                  <option value="3000">3.0 seconds</option>
+                  <option value="5000">5.0 seconds</option>
+                </select>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Simulation Playback</strong>
+                  <p class="muted-text">Pause or resume simulated vehicle telemetry updates.</p>
+                </div>
+                <button id="settingsToggleStreamBtn" class="btn btn-outline btn-sm" type="button">
+                  Pause / Resume Stream
+                </button>
+              </div>
+
+              <div class="setting-row">
+                <div>
+                  <strong>Clear Saved Diagnostic History</strong>
+                  <p class="muted-text">Delete all persisted records from SQLite (autosense.db).</p>
+                </div>
+                <button id="btnClearHistory" class="btn btn-danger btn-sm" type="button">
+                  <i data-lucide="trash-2"></i>
+                  Clear History
+                </button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <span class="card-title">BACKEND &amp; MODEL STATUS</span>
+                <button id="btnCheckBackend" class="btn btn-outline btn-sm" type="button">
+                  Ping API
+                </button>
+              </div>
+              <div class="system-info-list">
+                <div class="meta-row"><span>API Endpoint Base</span><code id="settingsApiBase" class="mono"></code></div>
+                <div class="meta-row"><span>Backend Status</span><strong id="settingsBackendStatus" class="mono">--</strong></div>
+                <div class="meta-row"><span>Model Loaded</span><strong id="settingsModelLoaded" class="mono">--</strong></div>
+                <div class="meta-row"><span>Model Architecture</span><strong id="settingsModelType" class="mono">--</strong></div>
+                <div class="meta-row"><span>Demo Mode</span><strong class="mono text-cyan">ENABLED (SYNTHETIC)</strong></div>
+              </div>
+              <div class="disclaimer-box mt-md">
+                <i data-lucide="info"></i>
+                <span>
+                  AUTOSENSE AI is an offline-capable demonstration platform. No external paid APIs or hardware OBD-II dongles are required.
+                </span>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- REPORT DETAILS MODAL -->
+  <div id="reportModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-panel card">
+      <div class="card-header">
+        <span id="modalTitle" class="card-title">DIAGNOSTIC REPORT DETAILS</span>
+        <button id="closeModalBtn" class="icon-btn-sm" type="button" aria-label="Close report modal">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+</body>
+</html>

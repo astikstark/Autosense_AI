@@ -1,0 +1,16 @@
+.git
+.gitignore
+.vercel
+.env
+.env*
+__pycache__
+**/__pycache__
+*.pyc
+*.db
+backend/autosense.db
+*.pptx
+~$*
+Dockerfile
+Procfile
+render.yaml
+run.bat
