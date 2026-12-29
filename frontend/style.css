@@ -1,4 +1,4 @@
-/* AUTOSENSE AI — Warm Human-Centered Automotive Companion Stylesheet */
+/* AUTOSENSE AI Stylesheet */
 
 :root {
   --bg-primary: #0D0F1C;
@@ -941,7 +941,7 @@ body.theme-light {
 .diag-list li.sev-critical { color: var(--critical); font-weight: 500; }
 .diag-list li.sev-warning { color: var(--warning); font-weight: 500; }
 
-/* ==================== 7 TELEMETRY METRIC CARDS (PER-SENSOR PERSONALITY) ==================== */
+/* ==================== 7 TELEMETRY METRIC CARDS ==================== */
 
 .telemetry-grid {
   display: grid;
