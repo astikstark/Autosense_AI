@@ -452,18 +452,24 @@ def save_model_artifact(artifact: Dict[str, Any], path: Path = MODEL_PATH) -> Pa
 
 
 def load_model_artifact(path: Path = MODEL_PATH) -> Dict[str, Any]:
-    """Load cached model artifact from disk; train once only if missing."""
+    """Load cached model artifact from disk; retrain if missing or incompatible."""
     global _MODEL_ARTIFACT
     if _MODEL_ARTIFACT is not None:
         return _MODEL_ARTIFACT
 
-    if not path.exists():
-        artifact = train_and_evaluate_model()
-        save_model_artifact(artifact, path)
-        _MODEL_ARTIFACT = artifact
-        return _MODEL_ARTIFACT
+    if path.exists():
+        try:
+            _MODEL_ARTIFACT = joblib.load(path)
+            return _MODEL_ARTIFACT
+        except (TypeError, ValueError, AttributeError, ModuleNotFoundError, EOFError):
+            pass
 
-    _MODEL_ARTIFACT = joblib.load(path)
+    artifact = train_and_evaluate_model()
+    try:
+        save_model_artifact(artifact, path)
+    except OSError:
+        pass
+    _MODEL_ARTIFACT = artifact
     return _MODEL_ARTIFACT
 
 
