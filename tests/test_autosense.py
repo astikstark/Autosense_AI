@@ -122,6 +122,20 @@ class TestMLModelAndScoring(unittest.TestCase):
         self.assertGreater(metrics["accuracy"], 0.8)
         self.assertEqual(set(metrics["feature_importances"].keys()), set(ml_model.FEATURE_COLUMNS))
 
+    def test_load_model_artifact_retrains_on_incompatible_pickle(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_path = Path(tmp) / "incompatible_model.pkl"
+            bad_path.write_bytes(b"corrupt-or-incompatible-pickle")
+            orig_cache = ml_model._MODEL_ARTIFACT
+            ml_model._MODEL_ARTIFACT = None
+            try:
+                artifact = ml_model.load_model_artifact(bad_path)
+                self.assertIn("model", artifact)
+                self.assertIn("metrics", artifact)
+                self.assertTrue(bad_path.exists())
+            finally:
+                ml_model._MODEL_ARTIFACT = orig_cache
+
 
 class TestDatabaseAndAPI(unittest.TestCase):
     """Tests for isolated SQLite persistence and FastAPI endpoints."""
