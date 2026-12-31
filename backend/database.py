@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -32,9 +33,24 @@ def _ensure_db(db_path: Path = DB_PATH) -> None:
         init_db(db_path)
 
 
-def init_db(db_path: Path = DB_PATH) -> None:
+def _resolve_db_path(db_path: Optional[Path] = None) -> Path:
+    return db_path if db_path is not None else DB_PATH
+
+
+@contextmanager
+def _managed_connection(db_path: Optional[Path] = None) -> Iterator[sqlite3.Connection]:
+    conn = _get_connection(_resolve_db_path(db_path))
+    try:
+        with conn:
+            yield conn
+    finally:
+        conn.close()
+
+
+def init_db(db_path: Optional[Path] = None) -> None:
     """Create database tables if they do not already exist."""
-    with _get_connection(db_path) as conn:
+    target = _resolve_db_path(db_path)
+    with _managed_connection(target) as conn:
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS diagnostic_reports (
@@ -68,7 +84,7 @@ def init_db(db_path: Path = DB_PATH) -> None:
             """
         )
         conn.commit()
-    _INITIALIZED_DBS.add(str(db_path))
+    _INITIALIZED_DBS.add(str(target))
 
 
 def save_diagnostic_report(
@@ -79,11 +95,12 @@ def save_diagnostic_report(
     scenario: Optional[str],
     sensors: Dict[str, float],
     prediction: Dict[str, Any],
-    db_path: Path = DB_PATH,
+    db_path: Optional[Path] = None,
 ) -> int:
     """Insert a diagnostic report into SQLite and return its row ID."""
-    _ensure_db(db_path)
-    with _get_connection(db_path) as conn:
+    target = _resolve_db_path(db_path)
+    _ensure_db(target)
+    with _managed_connection(target) as conn:
         cursor = conn.execute(
             """
             INSERT INTO diagnostic_reports (
@@ -152,11 +169,12 @@ def _row_to_dict(row: sqlite3.Row) -> Dict[str, Any]:
 def get_diagnostic_history(
     limit: int = 50,
     condition: Optional[str] = None,
-    db_path: Path = DB_PATH,
+    db_path: Optional[Path] = None,
 ) -> List[Dict[str, Any]]:
     """Retrieve saved diagnostic reports ordered newest-first."""
-    _ensure_db(db_path)
-    with _get_connection(db_path) as conn:
+    target = _resolve_db_path(db_path)
+    _ensure_db(target)
+    with _managed_connection(target) as conn:
         if condition and condition in ("NORMAL", "WARNING", "CRITICAL"):
             rows = conn.execute(
                 """
@@ -179,10 +197,11 @@ def get_diagnostic_history(
     return [_row_to_dict(r) for r in rows]
 
 
-def get_dashboard_stats(db_path: Path = DB_PATH) -> Dict[str, Any]:
+def get_dashboard_stats(db_path: Optional[Path] = None) -> Dict[str, Any]:
     """Compute aggregated dashboard statistics from persisted SQLite records."""
-    _ensure_db(db_path)
-    with _get_connection(db_path) as conn:
+    target = _resolve_db_path(db_path)
+    _ensure_db(target)
+    with _managed_connection(target) as conn:
         agg = conn.execute(
             """
             SELECT
@@ -220,10 +239,11 @@ def get_dashboard_stats(db_path: Path = DB_PATH) -> Dict[str, Any]:
     }
 
 
-def clear_diagnostic_history(db_path: Path = DB_PATH) -> int:
+def clear_diagnostic_history(db_path: Optional[Path] = None) -> int:
     """Remove all stored diagnostic records (demo reset utility)."""
-    _ensure_db(db_path)
-    with _get_connection(db_path) as conn:
+    target = _resolve_db_path(db_path)
+    _ensure_db(target)
+    with _managed_connection(target) as conn:
         cursor = conn.execute("DELETE FROM diagnostic_reports")
         conn.commit()
         return int(cursor.rowcount)
