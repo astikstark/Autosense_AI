@@ -1,16 +1,32 @@
+# Python
 __pycache__/
 *.py[cod]
-*.db
-.env
+*$py.class
+*.so
 .venv/
 venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+.vercel/
+
+# Databases & Logs
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
 *.log
+
+# IDE & OS
+.vscode/
+.idea/
 .DS_Store
 Thumbs.db
 ~$*
-.vercel
-
-
-
-.vercel
-.env*
